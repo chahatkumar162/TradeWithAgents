@@ -1,4 +1,4 @@
-"""What's new, for the person at the terminal: a newer release, and notices from Tauric Research.
+"""What's new, for the person at the terminal: a newer release, and project notices.
 
 At most once a day a background thread asks GitHub for the latest release and
 the announcements server for notices, and writes the answers to a small cache.

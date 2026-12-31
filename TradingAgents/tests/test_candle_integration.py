@@ -49,6 +49,22 @@ def test_upsert_counts_new_changed_and_unchanged(migrated):
     assert stored == changed
 
 
+def test_cross_provider_bars_have_one_owner_and_priority_wins(migrated):
+    yahoo = bar(DAY_OPEN, close=100.5, source="yfinance")
+    upstox = bar(DAY_OPEN, close=100.7, source="upstox")
+
+    assert store.upsert_candles(migrated, [yahoo]) == (1, 0, 0)
+    assert store.upsert_candles(migrated, [upstox]) == (0, 1, 0)
+    assert store.upsert_candles(migrated, [bar(DAY_OPEN, close=100.8, source="dhan")]) == (0, 0, 1)
+
+    stored = store.read_candles(migrated, "dhan", "NSE_FNO", "48704", Interval.M1,
+                                DAY_OPEN, AFTER_CLOSE)
+    assert len(stored) == 1
+    assert stored[0].source == "upstox"
+    assert stored[0].close == 100.7
+    assert migrated.execute("SELECT count(*) FROM market.candle").fetchone()[0] == 1
+
+
 def test_backfill_resumes_after_the_latest_stored_candle(migrated):
     provider = FakeProvider(full_day())
     cal = MarketCalendar()

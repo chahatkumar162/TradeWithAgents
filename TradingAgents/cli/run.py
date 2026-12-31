@@ -25,6 +25,7 @@ from cli.display import (
 from cli.selections import depth_from_env, get_user_selections, unattended_gaps
 from cli.stats_handler import StatsCallbackHandler
 from tradingagents.agents.rating import is_review, run_rating
+from tradingagents.context.scope import clean_focus, instrument_type_for
 from tradingagents.dataflows.symbols import safe_ticker_component
 from tradingagents.default_config import DEFAULT_CONFIG
 from tradingagents.graph.analyst_execution import (
@@ -98,6 +99,8 @@ def _build_run_config(selections: dict, checkpoint: bool | None) -> dict:
 
 def run_analysis(checkpoint: bool | None = None, portfolio=None, flags=None):
     flags = flags or {}
+    # The question's words add news topics for this run only; it is not remembered.
+    focus = clean_focus(flags.get("focus")) or None
     # With no terminal nothing can answer a prompt: name every question still
     # open before any model is called, rather than stopping at the first one.
     if not (sys.stdin and sys.stdin.isatty()):
@@ -216,8 +219,10 @@ def run_analysis(checkpoint: bool | None = None, portfolio=None, flags=None):
         # The same initial state propagate() builds, with the resolved
         # instrument identity; the graph's Memory Log step settles past
         # decisions and loads their lessons alongside the analysts.
+        instrument_type = instrument_type_for(selections["ticker"])
         init_agent_state = graph.create_run_state(
-            selections["ticker"], selections["analysis_date"], selections["asset_type"], portfolio
+            selections["ticker"], selections["analysis_date"], selections["asset_type"], portfolio,
+            instrument_type=instrument_type, focus=focus,
         )
         # Pass callbacks to graph config for tool execution tracking
         # (LLM tracking is handled separately via LLM constructor)
@@ -227,7 +232,8 @@ def run_analysis(checkpoint: bool | None = None, portfolio=None, flags=None):
         # actually saves and resumes on the CLI path (#1249); a no-op when
         # checkpointing is disabled. Torn down in the finally below.
         checkpoint_tid = graph.begin_checkpoint(
-            selections["ticker"], selections["analysis_date"], selections["asset_type"], portfolio
+            selections["ticker"], selections["analysis_date"], selections["asset_type"], portfolio,
+            instrument_type=instrument_type, focus=focus,
         )
         if checkpoint_tid is not None:
             args.setdefault("config", {}).setdefault("configurable", {})["thread_id"] = checkpoint_tid
@@ -352,7 +358,8 @@ def run_analysis(checkpoint: bool | None = None, portfolio=None, flags=None):
             # the checkpoint for resume.
             graph.record_decision(selections["ticker"], selections["analysis_date"], final_state)
             graph.clear_checkpoint_on_success(
-                selections["ticker"], selections["analysis_date"], selections["asset_type"], portfolio
+                selections["ticker"], selections["analysis_date"], selections["asset_type"], portfolio,
+                instrument_type=instrument_type, focus=focus,
             )
         finally:
             # Always restore the plain uncheckpointed graph, even on failure.

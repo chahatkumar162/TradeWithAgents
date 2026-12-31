@@ -8,6 +8,8 @@ class AnalystType(StrEnum):
     SOCIAL = "social"
     NEWS = "news"
     FUNDAMENTALS = "fundamentals"
+    DERIVATIVES = "derivatives"
+    PATTERN = "pattern"
 
 
 class AssetType(StrEnum):

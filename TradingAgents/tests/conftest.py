@@ -65,14 +65,36 @@ def _no_network(request, monkeypatch):
     def refuse(*args, **kwargs):
         raise OSError(f"test tried to reach the network: {args[1:] or kwargs}")
 
+    real_connect, real_pair = socket.socket.connect, socket.socketpair
+
+    def local_pair(*args, **kwargs):
+        # An event loop's self-pipe; on Windows socketpair is built from a loopback connect.
+        with monkeypatch.context() as m:
+            m.setattr(socket.socket, "connect", real_connect)
+            return real_pair(*args, **kwargs)
+
     monkeypatch.setattr(socket.socket, "connect", refuse)
     monkeypatch.setattr(socket.socket, "connect_ex", refuse)
     monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: refuse(None, *a))
+    monkeypatch.setattr(socket, "socketpair", local_pair)
     # yfinance's HTTP client is libcurl, which never touches Python's sockets.
     from curl_cffi import requests as curl_requests
 
     monkeypatch.setattr(curl_requests.Session, "request", refuse)
     monkeypatch.setattr(curl_requests.AsyncSession, "request", refuse)
+
+
+@pytest.fixture(autouse=True)
+def _no_store_listing(request, monkeypatch):
+    """Settlement asks the store for a bare name's listing; unit tests do not reach the store.
+
+    The store answers None (no listing) here. A test of the listing sets its own answer.
+    """
+    if request.node.get_closest_marker("integration"):
+        return
+    from tradingagents.memory import settlement
+
+    monkeypatch.setattr(settlement, "listing_of", lambda symbol: None)
 
 
 @pytest.fixture(autouse=True)
