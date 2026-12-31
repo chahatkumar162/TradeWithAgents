@@ -1,0 +1,125 @@
+# Trading holidays and special sessions for 2026, copied from the exchanges' own pages.
+# Only weekday holidays are listed; weekends are closed anyway.
+# Groups: nse_equity (NSE_EQ, NSE_FNO, IDX_I), bse_equity (BSE_EQ, BSE_FNO),
+# nse_currency, bse_currency, mcx_morning (09:00-17:00), mcx_evening (17:00-close).
+
+year = 2026
+retrieved = 2026-10-30
+
+[sources]
+nse = "https://www.nseindia.com/resources/exchange-communication-holidays (and /api/holiday-master?type=trading for CD)"
+bse = "https://www.bseindia.com/static/markets/marketinfo/listholi.aspx"
+mcx = "https://www.mcxindia.com/market-operations/trading-surveillance/trading-holidays"
+
+[[holiday]]
+date = 2026-01-01
+name = "New Year Day"
+closed = ["mcx_evening"]
+
+[[holiday]]
+date = 2026-01-15
+name = "Municipal Corporation Election - Maharashtra"
+# MCX's own list does not include this day, though the NSE and BSE commodity lists do.
+closed = ["nse_equity", "bse_equity", "nse_currency", "bse_currency"]
+
+[[holiday]]
+date = 2026-01-26
+name = "Republic Day"
+closed = ["nse_equity", "bse_equity", "nse_currency", "bse_currency", "mcx_morning", "mcx_evening"]
+
+[[holiday]]
+date = 2026-02-19
+name = "Chhatrapati Shivaji Maharaj Jayanti"
+closed = ["nse_currency", "bse_currency"]
+
+[[holiday]]
+date = 2026-03-03
+name = "Holi"
+closed = ["nse_equity", "bse_equity", "nse_currency", "bse_currency", "mcx_morning"]
+
+[[holiday]]
+date = 2026-03-19
+name = "Gudi Padwa"
+closed = ["nse_currency", "bse_currency"]
+
+[[holiday]]
+date = 2026-03-26
+name = "Shri Ram Navami"
+closed = ["nse_equity", "bse_equity", "nse_currency", "bse_currency", "mcx_morning"]
+
+[[holiday]]
+date = 2026-03-31
+name = "Shri Mahavir Jayanti"
+closed = ["nse_equity", "bse_equity", "nse_currency", "bse_currency", "mcx_morning"]
+
+[[holiday]]
+date = 2026-04-01
+name = "Annual Bank Closing"
+closed = ["nse_currency", "bse_currency"]
+
+[[holiday]]
+date = 2026-04-03
+name = "Good Friday"
+closed = ["nse_equity", "bse_equity", "nse_currency", "bse_currency", "mcx_morning", "mcx_evening"]
+
+[[holiday]]
+date = 2026-04-14
+name = "Dr. Baba Saheb Ambedkar Jayanti"
+closed = ["nse_equity", "bse_equity", "nse_currency", "bse_currency", "mcx_morning"]
+
+[[holiday]]
+date = 2026-05-01
+name = "Maharashtra Day"
+closed = ["nse_equity", "bse_equity", "nse_currency", "bse_currency", "mcx_morning"]
+
+[[holiday]]
+date = 2026-05-28
+name = "Bakri Id"
+closed = ["nse_equity", "bse_equity", "nse_currency", "bse_currency", "mcx_morning"]
+
+[[holiday]]
+date = 2026-06-26
+name = "Muharram"
+closed = ["nse_equity", "bse_equity", "nse_currency", "bse_currency", "mcx_morning"]
+
+[[holiday]]
+date = 2026-08-26
+name = "Id-E-Milad"
+closed = ["nse_currency", "bse_currency"]
+
+[[holiday]]
+date = 2026-09-14
+name = "Ganesh Chaturthi"
+closed = ["nse_equity", "bse_equity", "nse_currency", "bse_currency", "mcx_morning"]
+
+[[holiday]]
+date = 2026-10-02
+name = "Mahatma Gandhi Jayanti"
+closed = ["nse_equity", "bse_equity", "nse_currency", "bse_currency", "mcx_morning", "mcx_evening"]
+
+[[holiday]]
+date = 2026-10-20
+name = "Dussehra"
+closed = ["nse_equity", "bse_equity", "nse_currency", "bse_currency", "mcx_morning"]
+
+[[holiday]]
+date = 2026-11-10
+name = "Diwali Balipratipada"
+closed = ["nse_equity", "bse_equity", "nse_currency", "bse_currency", "mcx_morning"]
+
+[[holiday]]
+date = 2026-11-24
+name = "Prakash Gurpurb Sri Guru Nanak Dev"
+closed = ["nse_equity", "bse_equity", "nse_currency", "bse_currency", "mcx_morning"]
+
+[[holiday]]
+date = 2026-12-25
+name = "Christmas"
+closed = ["nse_equity", "bse_equity", "nse_currency", "bse_currency", "mcx_morning", "mcx_evening"]
+
+# Muhurat trading on Sunday 8 November; the exchanges will publish its timings by circular.
+# Fill in opens/closes (IST, "HH:MM") once announced.
+[[special]]
+date = 2026-11-08
+name = "Muhurat Trading (Diwali Laxmi Pujan)"
+groups = ["nse_equity", "bse_equity", "mcx_morning"]

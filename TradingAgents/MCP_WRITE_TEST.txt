@@ -1,0 +1,2 @@
+TradingAgents filesystem write test
+Created by ChatGPT MCP connection on 2026-11-08.
