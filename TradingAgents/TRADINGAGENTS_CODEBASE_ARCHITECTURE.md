@@ -99,7 +99,7 @@ app`; `tradingagents/dataflows/router.py :: VENDOR_METHODS`;
 | `tradingagents/reporting.py`, `report_html.py` | Sectioned Markdown and self-contained HTML reports | Used by CLI and `TradingAgentsGraph.save_reports()` |
 | `tradingagents/backtest.py`, `portfolio.py` | Decision-quality date/ticker grid; caller-supplied holdings/cash parsing/rendering | Backtest uses the graph and an isolated memory log; it is not an order simulator |
 | `tests/` | Unit and opt-in integration regression tests | Cross-checks CLI, graph, providers, point-in-time behavior, storage and output |
-| `tradingagents/assets/`, `store/migrations/`, `market/calendars/` | Packaged logo, SQL migrations and calendar TOML | Used by HTML output and typed market/storage functions |
+| `store/migrations/`, `market/calendars/` | SQL migrations and calendar TOML | Used by typed market/storage functions |
 | Root packaging/deployment | `pyproject.toml`, `requirements.txt`, `.env.example`, Dockerfile and compose file | `tradingagents` console entrypoint; Docker runs the CLI as non-root |
 
 **Not found in the checked-in runtime:** a web server, REST API, user/auth
@@ -548,7 +548,7 @@ router outputs always have registered targets.
 | Router | Condition | Return |
 |---|---|---|
 | `_tools_or_done` | Last message has tool calls | `"tools"`; otherwise `END` |
-| `more_or_wrap_up` | Tool-bearing assistant messages below `max_tool_rounds` | `"agent"`; otherwise `"wrap_up"` |
+| `more_or_wrap_up` | Below `max_tool_rounds` and no three consecutive identical successful tool batches | `"agent"`; otherwise `"wrap_up"` |
 | `should_continue_debate` | Count >= `2 * max_debate_rounds` | `"Research Manager"` |
 | `should_continue_debate` | Current response starts with `"Bull"` | `"Bear Researcher"` |
 | `should_continue_debate` | Otherwise | `"Bull Researcher"` |
@@ -642,6 +642,12 @@ Evidence: `tradingagents/dataflows/router.py :: VENDOR_METHODS`,
 candles_backfill()`.
 
 ## 10. State, Memory, and Persistence Architecture
+
+The analyst loop compares ordered tool names, arguments and returned content within one private history. Call IDs link responses to requests but are not part of the comparison. Failed or empty tool messages do not trigger early completion. The final turn runs without tools.
+
+Memory retrieval applies the resolution-date cutoff before selecting unique formatted lessons, newest first. Same-ticker decisions contribute up to 1,500 characters and reflections up to 800, plus truncation markers. The stored decisions are unchanged.
+
+The India expert panel forwards up to 6,000 characters of complete lines per tool and 2,000 characters per peer reply, plus omission markers. Fully omitted tool output cannot establish quorum. The transcript retains complete replies. These are character limits, not guaranteed token or cost limits.
 
 ### 10.1 State schema and ownership
 
@@ -1355,11 +1361,3 @@ their own `agent`, optional `tools`, and `wrap_up` nodes.
 - Where a behavior is dispatched by LangGraph or an external SDK, evidence is
   the graph registration/configuration and adapter code; runtime scheduling
   details not demonstrated by the repository are not asserted.
-
-
-
-
-
-
-
-

@@ -10,6 +10,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     "cryptography>=42.0",
+    "curl-cffi>=0.13.0",
     "langchain-core>=1.6.5",
     "langchain-anthropic>=1.7.4",
     "langchain-google-genai>=4.4.0",
@@ -19,7 +20,7 @@ dependencies = [
     "markdown-it-py>=4.0",
     "packaging>=24.0",
     "pandas>=3.0.6",
-    "psycopg[binary]>=3.2",
+    "psycopg[binary,pool]>=3.2",
     "python-dotenv>=1.0.0",
     "pytz>=2025.2",
     "questionary>=2.1.0",
@@ -33,10 +34,16 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# The REST API service (`tradingagents-api` or `python -m api`): pip install "tradingagents[api]".
+api = [
+    "fastapi>=0.165",
+    "uvicorn>=0.54",
+]
 dev = [
     "ruff>=0.16",
     "pytest>=8.0",
     "pytest-subtests>=0.13",
+    "tradingagents[api]",
 ]
 # Amazon Bedrock support (AWS SigV4 auth + boto3). Optional so the core install
 # stays lean: pip install "tradingagents[bedrock]".
@@ -46,16 +53,17 @@ bedrock = [
 
 [project.scripts]
 tradingagents = "cli.main:app"
+tradingagents-api = "api.main:run"
 
 [tool.setuptools.dynamic]
 version = {attr = "tradingagents.__version__"}
 
 [tool.setuptools.packages.find]
-include = ["tradingagents*", "cli*"]
+include = ["tradingagents*", "cli*", "api*"]
 
 [tool.setuptools.package-data]
 cli = ["static/*"]
-tradingagents = ["assets/*.svg", "store/migrations/*.sql", "market/calendars/*.toml"]
+tradingagents = ["store/migrations/*.sql", "market/calendars/*.toml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

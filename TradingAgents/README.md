@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="tradingagents/assets/tauric-logo.svg" width="60%" alt="Tauric Research">
-</p>
-
 <div align="center" style="line-height: 1;">
   <a href="https://arxiv.org/abs/2412.20138" target="_blank"><img alt="arXiv" src="https://img.shields.io/badge/arXiv-2412.20138-B31B1B?logo=arxiv"/></a>
   <a href="https://discord.com/invite/hk9PGKShPK" target="_blank"><img alt="Discord" src="https://img.shields.io/badge/Discord-TradingResearch-7289da?logo=discord&logoColor=white&color=7289da"/></a>
@@ -32,16 +28,15 @@
 ## News
 
 <!-- news:start -->
-- [2026-10] **TradingAgents v0.7.1** released with decisions scored only on final closes and settled across long market holidays, a fix for model dates that could read filings made after the run date, and fixes to portfolios, prices, SEC statements and reports.
 - [2026-10] **TradingAgents v0.7.0** released with runs on your own ChatGPT Plus or Pro plan, backtests scored from the first close after each decision, a note at start-up when a newer release is out, and a wheel attached to each GitHub release.
 - [2026-10] **TradingAgents v0.6.0** released with reports saved as one HTML page, a provider per model tier so the managers and analysts can run on different models, past decisions settled for every ticker while the analysts work, and company news read from Yahoo search while Yahoo's news feed is down.
+- [2026-09] **TradingAgents v0.5.2** released with parallel analysts for a faster analysis, a CLI that runs without prompts from flags such as `--ticker` and `--date`, the run's settings recorded in every report, and backtests that see only data published by each analysis date.
 
 Full release notes are in [CHANGELOG.md](CHANGELOG.md).
 
 <details>
 <summary>Earlier news</summary>
 
-- [2026-09] **TradingAgents v0.5.2** released with parallel analysts for a faster analysis, a CLI that runs without prompts from flags such as `--ticker` and `--date`, the run's settings recorded in every report, and backtests that see only data published by each analysis date.
 - [2026-09] **TradingAgents v0.5.1** released with a package layout organised by what each module holds (import paths moved), optional Jev screening of social posts, GPT-6 Sol and Luna as the default models, and fixes to run isolation and SEC EDGAR statements.
 - [2026-09] **TradingAgents v0.5.0** released with point-in-time integrity across every dated path, SEC EDGAR fundamentals served as filed, backtesting over a ticker and date grid, portfolio-aware runs, and current model lineups across every provider.
 - [2026-08] **TradingAgents v0.4.0** released with look-ahead / point-in-time fixes across FRED macro, social sentiment, and the decision-log memory; clearer decision signals; working CLI checkpoint resume; Trader price grounding; and the GPT-5.6 and GLM-5.3 models.
@@ -59,17 +54,19 @@ Full release notes are in [CHANGELOG.md](CHANGELOG.md).
 
 <div align="center">
 
-🚀 [TradingAgents](#tradingagents-framework) | ⚡ [Installation & CLI](#installation-and-cli) | 🎬 [Demo](https://www.youtube.com/watch?v=90gr5lwjIho) | 📦 [Package Usage](#tradingagents-package) | 🤝 [Contributing](#contributing) | 📄 [Citation](#citation)
+�� [TradingAgents](#tradingagents-framework) | ⚡ [Installation & CLI](#installation-and-cli) | �� [Demo](https://www.youtube.com/watch?v=90gr5lwjIho) | �� [Package Usage](#tradingagents-package) | �� [Contributing](#contributing) | �� [Citation](#citation)
 
 </div>
 
-> 🎉 **TradingAgents** officially released! We have received numerous inquiries about the work, and we would like to express our thanks for the enthusiasm in our community.
+> �� **TradingAgents** officially released! We have received numerous inquiries about the work, and we would like to express our thanks for the enthusiasm in our community.
 >
 > So we decided to fully open-source the framework. Looking forward to building impactful projects with you!
 
 ## TradingAgents Framework
 
 TradingAgents is a multi-agent trading framework that mirrors the dynamics of real-world trading firms. By deploying specialized LLM-powered agents: from fundamental analysts, sentiment experts, and technical analysts, to trader, risk management team, the platform collaboratively evaluates market conditions and informs trading decisions. Moreover, these agents engage in dynamic discussions to pinpoint the optimal strategy.
+
+This repository also contains an India F&O extension: database-backed NSE/BSE spot, futures and options analysis; Dhan, Upstox and Yahoo market-data adapters; deterministic indicators, levels and patterns; option-chain/OI/participant analytics; a FastAPI service; and a React web dashboard. Calculations happen in backend services and persisted data is read through the API. The live trading path remains out of scope.
 
 <p align="center">
   <img src="assets/schema.png" style="width: 100%; height: auto;">
@@ -181,9 +178,13 @@ export NVIDIA_API_KEY=...          # NVIDIA NIM
 export FRED_API_KEY=...            # FRED macro data (free, optional)
 export ALPHA_VANTAGE_API_KEY=...   # Alpha Vantage
 export TYPESAFE_API_KEY=...        # Jev social-post screening (optional)
+export UPSTOX_ANALYTICS_TOKEN=...  # read-only Upstox market data (or UPSTOX_ACCESS_TOKEN)
+export TRADINGAGENTS_FNO_PROVIDER=upstox  # primary F&O source; dhan is the default
 ```
 
-For Azure OpenAI, copy `.env.enterprise.example` to `.env.enterprise` and fill in your credentials. With Docker, put these keys in `.env` instead: the image does not include `.env` files.
+Upstox and Dhan share the same provider-neutral F&O capture path. `TRADINGAGENTS_FNO_PROVIDER` selects the primary; the alternate runs only when the primary returns no usable chain or futures data. Stored candles are canonical by instrument, timeframe and bar start, and near-simultaneous option-chain states are deduplicated in Postgres. Every fetch attempt remains visible in the provider-run ledger, so deduplication does not remove provenance. Keep Upstox credentials server-side; do not expose them through the Vite frontend.
+
+For Azure OpenAI, copy `.env.enterprise.example` to `.env.enterprise` and fill in your credentials.
 
 To run on your ChatGPT Plus or Pro plan instead of an API key, choose "Subscription" in the CLI's provider menu, or set `llm_provider: "chatgpt"`. Sign in once with `tradingagents login chatgpt`: it prints an address to open in your browser, which returns to this machine on `127.0.0.1`. When the browser runs on another machine, or TradingAgents runs in Docker (`docker compose run --rm tradingagents login chatgpt`), paste the address the browser ends up on. The sign-in is kept in `~/.tradingagents/chatgpt-auth.json`, and `tradingagents logout chatgpt` revokes it. Runs count toward your plan's usage limits, and the plan does not accept `temperature` or `max_tokens`.
 
@@ -217,9 +218,55 @@ tradingagents --ticker NVDA --date 2026-09-23 --analysts market,news,fundamental
 ```
 Each flag skips only its own question. Run without a terminal, a missing answer stops the run before it starts and names the flag or variable to set.
 
-At start-up the interactive CLI mentions a newer release and notices from Tauric Research. It checks at most once a day, in the background, and sends nothing about your runs; set `TRADINGAGENTS_NO_UPDATE_CHECK=1` to turn it off. Runs without a terminal never check.
+At start-up the interactive CLI mentions a newer release and project notices. It checks at most once a day, in the background, and sends nothing about your runs; set `TRADINGAGENTS_NO_UPDATE_CHECK=1` to turn it off. Runs without a terminal never check.
 
 A saved report also includes `complete_report.html`, the report as one page with its sections listed beside the text, for reading in a browser, on a phone or in print. Answering the save question at the prompt also asks about the page and can open it in your browser; `--no-html` skips it, and so does `ta.save_reports(state, "NVDA", html=False)` from Python.
+
+### REST API
+
+The API serves stored India F&O data, analysis, watchlist and alerts over HTTP, through the same code the CLI commands use. Request handlers read persisted data; configured scheduler processes may run provider captures in the background. Schema migration and one-off file loads remain CLI operations.
+```bash
+pip install ".[api]"                      # FastAPI and uvicorn
+tradingagents db-migrate                  # the API answers 503 until every migration is applied
+# In .env: DATABASE_URL, and TRADINGAGENTS_API_KEY of at least 32 characters:
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+tradingagents-api                         # or: python -m api; serves http://127.0.0.1:8000
+curl -H "Authorization: Bearer $TRADINGAGENTS_API_KEY" "http://127.0.0.1:8000/api/v1/instruments/NIFTY/candles?start=2026-11-02"
+```
+The interactive documentation is at `/docs`. `/health` and `/ready` need no key. `TRADINGAGENTS_API_HOST`, `TRADINGAGENTS_API_PORT`, `TRADINGAGENTS_API_STATEMENT_TIMEOUT_MS` and `TRADINGAGENTS_API_LOG_LEVEL` change the defaults (see `.env.example`). Logs are JSON lines on stderr, each with the request id that the response returns in `X-Request-ID`.
+
+Scheduled provider jobs run with the API process: F&O capture uses the configured Dhan/Upstox primary and fallback, Yahoo EOD sync loads watchlist and cross-market candles, NSE participant sync loads official reports, and FRED sync runs when a key is configured. Each job, and the analysis worker, holds a Postgres advisory lock, so several API workers or pods never poll a provider twice or fail each other's runs. To keep request serving and ingestion apart, set `TRADINGAGENTS_SCHEDULERS=false` for the API and run the jobs separately:
+```bash
+tradingagents ingest                      # Yahoo, FRED, NSE participants and F&O capture until Ctrl+C
+```
+Requests share a connection pool (`TRADINGAGENTS_API_DB_POOL_MAX`, default 10). F&O capture retries after 1, 2, 4 and 8 minutes, then every 15. `GET /api/v1/data-health/status` reports whether stored intraday data is live, delayed or missing, from the provider-run ledger.
+
+### Web Dashboard
+
+The Phase 38 React 19 + TypeScript dashboard lives in [`web/`](web/) and reads only through the FastAPI API. It includes the overview, instrument drill-down, derivatives, alerts, scoreboard and agent-run views.
+
+```bash
+# Terminal 1: database + API
+tradingagents db-migrate
+python -m api
+
+# Terminal 2: frontend
+cd web
+npm install
+npm run dev
+```
+
+Vite serves the dashboard at `http://localhost:5173` and proxies `/api` and the live WebSocket to the backend. The instrument chart supports:
+
+- candle and line modes;
+- 25/75/150/all visible-range presets, wheel/pinch pan and zoom, zoom controls, double-click reset, and keyboard `+`, `-`, `0`;
+- volume, EMA 20/50/200, optional VWAP, support/resistance and pattern-signal overlays;
+- magnet crosshair with OHLC, volume, EMA, RSI and ATR readouts;
+- responsive desktop controls and a mobile indicator bottom sheet.
+
+EMA, RSI, ATR, VWAP, levels and patterns are backend-computed or stored; the frontend only visualizes API data. The header shows data health from `/data-health/status`: Live, Delayed with its age, No intraday data, Database down or API offline. An outage shows one banner instead of an error in every card. `npm run build`, `npm run lint` and `npm test` (Node's built-in runner, no extra packages) validate the dashboard.
+
+The detailed implementation plan and current status are in [INDIA_FNO_ROADMAP.md](INDIA_FNO_ROADMAP.md) and [INDIA_FNO_ARCHITECTURE.md](INDIA_FNO_ARCHITECTURE.md).
 
 ### Markets and tickers
 
@@ -423,3 +470,28 @@ Please reference our work if you find *TradingAgents* provides you with some hel
       url={https://arxiv.org/abs/2412.20138}, 
 }
 ```
+
+
+
+
+# India F&O Status and Limitations
+
+The India F&O extension is a database-first analysis platform, not only a Yahoo-backed daily chart.
+
+## What it can do now
+- Dhan, Upstox and Yahoo providers normalize candles and derivative contracts into common models.
+- One canonical candle is stored per instrument, timeframe and bar start; provider priority controls ownership while provider-run rows retain provenance.
+- F&O capture supports expiries, futures candles, option chains, OI, volume, bid/ask and available Greeks.
+- Technical analysis includes deterministic EMA, RSI, ATR, session VWAP, swing support/resistance and versioned pattern detectors.
+- Derivatives analysis includes futures basis, contract shortlist checks, OI/IV context, strike activity and risk scenarios.
+- Participant reports keep FII, DII, Client and Pro buckets separate; aggregate public data is never presented as strike-level ownership.
+- The REST/WebSocket API serves dashboard, chart, derivatives, watchlist, alert, report and agent-run views to the React frontend.
+
+## Current limitations
+- Upstox live coverage needs a valid access or analytics token; Dhan live market-data checks depend on Dhan Data API entitlement.
+- Upstox REST does not replace Dhan's live WebSocket recording path.
+- Some news, official filing, index-weight and India macro workflows require verified official files or feed addresses supplied by the user.
+- GIFT Nifty and some direct exchange feeds do not yet have a verified source; Yahoo-derived cross-market coverage remains labelled unverified where applicable.
+- Pattern outcomes are measured by the scoreboard and do not establish a guaranteed success probability.
+- Greek units, multipliers and vendor freshness should be checked during live provider verification before relying on scenarios.
+- Live order placement, paper tracking, historical replay/A-B and multi-chart comparison remain separate or future work.
