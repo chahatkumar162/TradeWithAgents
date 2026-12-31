@@ -48,7 +48,7 @@ def test_fetch_returns_normalizes_symbol(monkeypatch):
     monkeypatch.setattr(yahoo_market.yf, "Ticker", FakeTicker)
 
     raw, alpha, days, resolved = settlement.fetch_returns(
-        "XAUUSD", "2025-01-02", holding_days=5, benchmark="SPY"
+        "XAUUSD", "2025-01-02", holding_days=5, benchmark="SPY", prices="yahoo"
     )
 
     assert queried[0] == "GC=F"  # stock symbol normalized (#984)

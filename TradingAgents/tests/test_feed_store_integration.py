@@ -130,6 +130,20 @@ def test_a_run_row_records_its_totals_and_samples(migrated):
     assert row == ("failed", 10, 2, 0, 3.5, "2 records were dropped")
 
 
+def test_recent_runs_are_newest_first_with_their_totals(migrated):
+    first = ticks.start_run(migrated, "dhan", "quote", 1, NOON)
+    second = ticks.start_run(migrated, "dhan", "quote", 2, NOON + timedelta(hours=1))
+    ticks.finish_run(migrated, first, status="finished", finished=NOON + timedelta(minutes=5),
+                     totals={"ticks": 12, "oi_updates": 1, "dropped": 0}, max_age_seconds=0.75, error=None)
+
+    runs = ticks.recent_runs(migrated, 5)
+
+    assert [r.id for r in runs] == [second, first]
+    assert runs[1] == ticks.RecorderRun(first, "finished", NOON, 12, 1, 0, 0, 0, 0.75)
+    assert runs[0].status == "running" and runs[0].max_age_seconds is None
+    assert [r.id for r in ticks.recent_runs(migrated, 1)] == [second]
+
+
 class ListFeed:
     name = "dhan"
 
@@ -184,6 +198,15 @@ def test_feed_commands_show_replay_and_prune_what_was_recorded(migrated, monkeyp
     assert prune.exit_code == 0, prune.output
     assert "Dropped 2 partitions" in prune.output
     assert ticks.partitions(migrated) == []
+
+
+def test_feed_health_refuses_a_symbol_with_no_current_instrument(migrated, monkeypatch):
+    monkeypatch.setattr(m, "_db_connect", lambda: nullcontext(migrated))
+
+    result = CliRunner().invoke(m.app, ["feed-health", "NOPE"])
+
+    assert result.exit_code == 1, result.output
+    assert "No current instrument for 'NOPE'." in result.output
 
 
 def snapshot(at=NOON, spot=22936.5):

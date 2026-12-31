@@ -52,7 +52,8 @@ class _FakeGraph:
         self.resuming = resuming      # None: checkpointing off
         self._resuming = False
 
-    def create_run_state(self, ticker, trade_date, asset_type="stock", portfolio=None):
+    def create_run_state(self, ticker, trade_date, asset_type="stock", portfolio=None, instrument_type=None,
+                         focus=None):
         self.calls.append(("create_run_state", ticker, trade_date))
         return {"messages": [], "company_of_interest": ticker}
 

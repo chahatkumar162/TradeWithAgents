@@ -114,6 +114,7 @@ def test_sentiment_prompt_states_constraint(monkeypatch):
     monkeypatch.setattr(sentiment, "fetch_stocktwits_messages", lambda *a, **k: "st")
     monkeypatch.setattr(sentiment, "fetch_reddit_posts", lambda *a, **k: "rd")
     monkeypatch.setattr(sentiment.get_news, "func", lambda *a, **k: "news", raising=False)
+    monkeypatch.setattr(sentiment.get_news_scope, "func", lambda **k: "scope", raising=False)
 
     captured = {}
     llm = _capturing_llm(captured, SentimentReport(
@@ -155,6 +156,7 @@ def test_the_sentiment_prompt_names_the_subreddits_searched(monkeypatch):
     monkeypatch.setattr(sentiment, "fetch_stocktwits_messages", lambda *a, **k: "st")
     monkeypatch.setattr(sentiment, "fetch_reddit_posts", lambda *a, **k: "rd")
     monkeypatch.setattr(sentiment.get_news, "func", lambda *a, **k: "news", raising=False)
+    monkeypatch.setattr(sentiment.get_news_scope, "func", lambda **k: "scope", raising=False)
     captured = {}
     llm = _capturing_llm(captured, SentimentReport(
         overall_band=SentimentBand.NEUTRAL, overall_score=5.0, confidence="low", narrative="n",
@@ -166,3 +168,67 @@ def test_the_sentiment_prompt_names_the_subreddits_searched(monkeypatch):
     text = _prompt_text(captured["prompt"])
     assert "r/Bitcoin, r/CryptoCurrency, r/CryptoMarkets" in text
     assert "wallstreetbets" not in text
+
+
+@pytest.mark.unit
+def test_the_news_store_block_comes_before_the_social_feeds(monkeypatch):
+    from tradingagents.agents.schemas import SentimentBand, SentimentReport
+
+    monkeypatch.setattr(sentiment, "fetch_stocktwits_messages", lambda *a, **k: "st")
+    monkeypatch.setattr(sentiment, "fetch_reddit_posts", lambda *a, **k: "rd")
+    monkeypatch.setattr(sentiment.get_news, "func", lambda *a, **k: "news", raising=False)
+    monkeypatch.setattr(sentiment.get_news_scope, "func", lambda **k: "SCOPE-MARK", raising=False)
+    captured = {}
+    llm = _capturing_llm(captured, SentimentReport(
+        overall_band=SentimentBand.NEUTRAL, overall_score=5.0, confidence="low", narrative="n",
+    ))
+    sentiment.create_sentiment_analyst(llm)({
+        "company_of_interest": "NVDA", "trade_date": "2026-01-15",
+        "asset_type": "stock", "messages": [],
+    })
+    text = _prompt_text(captured["prompt"])
+    assert text.index("<start_of_news_scope>") < text.index("<start_of_stocktwits>")
+    assert text.index("SCOPE-MARK") < text.index("<start_of_stocktwits>")
+
+
+@pytest.mark.unit
+def test_the_news_store_is_asked_for_the_instrument_as_of_the_run_date(monkeypatch):
+    from tradingagents.agents.schemas import SentimentBand, SentimentReport
+
+    calls = []
+    monkeypatch.setattr(sentiment, "fetch_stocktwits_messages", lambda *a, **k: "st")
+    monkeypatch.setattr(sentiment, "fetch_reddit_posts", lambda *a, **k: "rd")
+    monkeypatch.setattr(sentiment.get_news, "func", lambda *a, **k: "news", raising=False)
+    monkeypatch.setattr(sentiment.get_news_scope, "func", lambda **k: calls.append(k) or "scope", raising=False)
+    captured = {}
+    llm = _capturing_llm(captured, SentimentReport(
+        overall_band=SentimentBand.NEUTRAL, overall_score=5.0, confidence="low", narrative="n",
+    ))
+    sentiment.create_sentiment_analyst(llm)({
+        "company_of_interest": "NIFTY", "trade_date": "2026-01-15",
+        "asset_type": "stock", "messages": [],
+    })
+    assert calls == [{"symbol": "NIFTY", "instrument_type": "index", "curr_date": "2026-01-15",
+                      "trade_date": "2026-01-15", "focus": ""}]
+
+
+@pytest.mark.unit
+def test_a_crypto_asset_gets_the_not_built_note_and_no_scope_call(monkeypatch):
+    from tradingagents.agents.schemas import SentimentBand, SentimentReport
+
+    calls = []
+    monkeypatch.setattr(sentiment, "fetch_stocktwits_messages", lambda *a, **k: "st")
+    monkeypatch.setattr(sentiment, "fetch_reddit_posts", lambda *a, **k: "rd")
+    monkeypatch.setattr(sentiment.get_news, "func", lambda *a, **k: "news", raising=False)
+    monkeypatch.setattr(sentiment.get_news_scope, "func", lambda **k: calls.append(k) or "scope", raising=False)
+    captured = {}
+    llm = _capturing_llm(captured, SentimentReport(
+        overall_band=SentimentBand.NEUTRAL, overall_score=5.0, confidence="low", narrative="n",
+    ))
+    sentiment.create_sentiment_analyst(llm)({
+        "company_of_interest": "BTC-USD", "trade_date": "2026-01-15",
+        "asset_type": "crypto", "messages": [],
+    })
+    text = _prompt_text(captured["prompt"])
+    assert calls == []
+    assert sentiment.CRYPTO_SCOPE_NOTE in text

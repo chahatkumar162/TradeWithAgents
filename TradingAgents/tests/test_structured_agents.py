@@ -436,8 +436,8 @@ class TestSentimentAnalystAgent:
     def _stub_prefetched_sources(self, monkeypatch):
         """Stub the sources the analyst pre-fetches before prompting.
 
-        create_sentiment_analyst fetches news, StockTwits and Reddit itself, so
-        without this these tests hit the live network. A real Reddit 429 then
+        create_sentiment_analyst fetches news, the news store scope, StockTwits and
+        Reddit itself, so without this these tests hit the live network. A real Reddit 429 then
         backs the fetcher off for a minute per subreddit, which is what turned
         this file into a multi-minute hang.
         """
@@ -446,6 +446,7 @@ class TestSentimentAnalystAgent:
         monkeypatch.setattr(sentiment, "fetch_stocktwits_messages", lambda *a, **k: "st")
         monkeypatch.setattr(sentiment, "fetch_reddit_posts", lambda *a, **k: "rd")
         monkeypatch.setattr(sentiment.get_news, "func", lambda *a, **k: "news", raising=False)
+        monkeypatch.setattr(sentiment.get_news_scope, "func", lambda **k: "scope", raising=False)
 
     def test_structured_path_produces_rendered_markdown(self):
         captured = {}

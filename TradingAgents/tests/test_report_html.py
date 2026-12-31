@@ -103,6 +103,18 @@ def test_run_details_show_each_value_as_its_own_field(tmp_path):
 
 
 @pytest.mark.unit
+def test_the_india_data_categories_are_named_not_shown_as_keys(tmp_path):
+    vendors = dict.fromkeys(("chart_structure", "option_chain", "participant_flows",
+                             "cross_market", "news_scope", "indian_macro"), "postgres")
+    write_report_tree(_state(), "NIFTY", tmp_path, settings={**SETTINGS, "data_vendors": vendors}, html=True)
+    page = (tmp_path / "complete_report.html").read_text(encoding="utf-8")
+    header = page[page.index("<header"):page.index("</header>")]
+    for label in ("Chart structure", "Option chain", "Participant flows", "Cross market", "News scope", "Indian macro"):
+        assert label in header
+    assert "chart_structure" not in header and "indian_macro" not in header
+
+
+@pytest.mark.unit
 def test_the_contents_name_each_section_once_and_list_its_agents_beneath(tmp_path):
     page = _html(tmp_path)
     nav = page[page.index('<nav class="contents"'):page.index("</nav>")]
@@ -139,36 +151,10 @@ def test_the_page_heading_is_the_ticker_and_its_rating(tmp_path):
 
 
 @pytest.mark.unit
-def test_the_header_carries_the_official_logo_unaltered(tmp_path):
-    from importlib.resources import files
-
-    logo = files("tradingagents").joinpath("assets/tauric-logo.svg").read_text(encoding="utf-8").strip()
-    page = _html(tmp_path)
-    header = page[page.index("<header"):page.index("</header>")]
-    assert logo in header                           # drawn in the page, nothing fetched
-    assert 'href="https://tauric.ai"' in header and 'aria-label="Tauric Research"' in header
-    assert header.index('class="logo"') < header.index("<h1")   # leads the header, above the title
-
-
-@pytest.mark.unit
-def test_the_page_credits_its_maker_in_a_line_of_text(tmp_path):
+def test_the_page_closes_with_a_plain_footer_and_no_vendor_branding(tmp_path):
     page = _html(tmp_path)
     footer = page[page.index('<footer class="credit">'):page.index("</footer>")]
-    assert re.sub(r"<[^>]+>", "", footer).split() == ["TradingAgents", "powered", "by", "Tauric", "Research"]
-    # The logo already leads to tauric.ai; the credit leads to the project and the org.
-    assert 'href="https://github.com/TauricResearch/TradingAgents"' in footer
-    assert 'href="https://github.com/TauricResearch"' in footer and "tauric.ai" not in footer
-    assert "<svg" not in footer and 'class="brand"' in footer
+    assert re.sub(r"<[^>]+>", "", footer).split() == ["TradingAgents"]
+    assert "<a" not in footer
     assert page.index("</main>") < page.index('<footer class="credit">')
-
-
-@pytest.mark.unit
-def test_the_packaged_logo_stays_inert(tmp_path):
-    # The logo is drawn inside every report, so it may only ever hold shapes:
-    # no script, event handler, link, embedded document or external reference.
-    from importlib.resources import files
-
-    logo = files("tradingagents").joinpath("assets/tauric-logo.svg").read_text(encoding="utf-8")
-    tags = set(re.findall(r"<\s*([a-zA-Z][\w:-]*)", logo))
-    assert tags <= {"svg", "path", "rect", "circle", "g", "defs", "clipPath", "linearGradient", "stop"}
-    assert not re.search(r"\son\w+\s*=|href|url\(|@import|javascript:|<!entity|<!doctype", logo, re.IGNORECASE)
+    assert "tauric" not in page.lower() and "<svg" not in page
